@@ -40,6 +40,11 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:17px}
 th{font-family:Montserrat,sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro3);text-align:right;padding:4px 2px;border-bottom:1px solid #E6DBC1}
 th:first-child,td:first-child{text-align:left}td{text-align:right;padding:5px 2px;border-bottom:1px dashed #EFE6D2}
 .neg{color:#2F6B45}
+.rest{display:none;margin-top:14px;background:#fff;border:2px solid var(--ouro3);border-radius:14px;padding:18px 18px 14px;text-align:center}
+.rest .t{font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:.12em;color:var(--ouro3);text-transform:uppercase;font-weight:700}
+.rest .v{font-family:Cinzel,serif;font-size:34px;color:var(--verde);margin:4px 0 2px}
+.rest .s{font-size:16px;color:#333}
+.rest .n{font-family:Montserrat,sans-serif;font-size:12px;color:#4A4436;line-height:1.5;margin-top:10px;text-align:left}
 .note{font-size:16.5px;color:#111;margin-top:18px}
 .note li{margin:4px 0 4px 18px}
 .aviso{background:#F3EBD8;border-left:4px solid var(--ouro3);border-radius:8px;padding:12px 14px;margin:10px 0 12px;color:#111}
@@ -74,6 +79,12 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
       <div class="s" id="vsub"></div>
     </div>
     <div class="cmp" id="cmp"></div>
+    <div class="rest" id="rest">
+      <div class="t">Estimativa de valores pagos acima do teto<br>(últimos 3 anos)</div>
+      <div class="v" id="rval">R$ 0,00</div>
+      <div class="s" id="rsub"></div>
+      <div class="n"><strong>Mera estimativa, apenas uma previsão.</strong> Cada caso exige análise técnica do contrato, dos reajustes aplicados e dos comprovantes de pagamento, e o valor real pode ser maior, menor ou inexistente. Não inclui correção monetária nem juros. Como só temos o valor inicial e o atual, as mensalidades intermediárias foram estimadas.</div>
+    </div>
     <details><summary>Ver a evolução ano a ano</summary>
       <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor máximo</th></tr></thead><tbody id="tb"></tbody></table>
     </details>
@@ -131,12 +142,26 @@ document.getElementById('calc').addEventListener('click', () => {
       cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, próximo ou abaixo do valor estimado pelo teto do plano familiar. Lembre que a mudança de faixa etária não entra nesta conta.`;
     }
     cmp.style.display = 'block';
-  } else { cmp.style.display = 'none'; }
+    // Estimativa dos últimos 36 meses: ciclos ULTIMO-2..ULTIMO, 12 meses cada.
+    // Caminho do que a pessoa pagou: crescimento anual constante entre o valor inicial e o atual.
+    const n = ULTIMO - ano, g = n > 0 ? Math.pow(hoje / ini, 1 / n) : 1;
+    let soma = 0, meses = 0, teto = ini;
+    for (let c = ano; c <= ULTIMO; c++) {
+      if (c > ano) teto = teto * (1 + TETOS[c] / 100);
+      if (c >= ULTIMO - 2) { const pago = ini * Math.pow(g, c - ano); soma += 12 * Math.max(0, pago - teto); meses += 12; }
+    }
+    const rest = document.getElementById('rest');
+    if (dif > 5 && soma > 0) {
+      document.getElementById('rval').textContent = brl(soma);
+      document.getElementById('rsub').textContent = `Soma aproximada da diferença mês a mês nos últimos ${meses} meses.`;
+      rest.style.display = 'block';
+    } else { rest.style.display = 'none'; }
+  } else { cmp.style.display = 'none'; document.getElementById('rest').style.display = 'none'; }
   document.querySelector('.big').style.display='block'; document.querySelector('#res details').style.display='block';
   document.getElementById('res').style.display = 'block';
   document.getElementById('res').scrollIntoView({behavior:'smooth', block:'start'});
 });
-function alertBox(m){ const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.querySelector('.big').style.display='none'; document.querySelector('#res details').style.display='none'; document.getElementById('res').style.display = 'block'; }
+function alertBox(m){ document.getElementById('rest').style.display='none'; const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.querySelector('.big').style.display='none'; document.querySelector('#res details').style.display='none'; document.getElementById('res').style.display = 'block'; }
 </script>
 </body>
 </html>
