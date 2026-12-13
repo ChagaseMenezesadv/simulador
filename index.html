@@ -40,6 +40,8 @@ table{width:100%;border-collapse:collapse;margin-top:10px;font-size:17px}
 th{font-family:Montserrat,sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro3);text-align:right;padding:4px 2px;border-bottom:1px solid #E6DBC1}
 th:first-child,td:first-child{text-align:left}td{text-align:right;padding:5px 2px;border-bottom:1px dashed #EFE6D2}
 .neg{color:#2F6B45}
+.tnote{font-family:Montserrat,sans-serif;font-size:11px;color:#6B6455;margin-top:8px}
+table{font-size:15.5px}
 .rest{display:none;margin-top:14px;background:#fff;border:2px solid var(--ouro3);border-radius:14px;padding:18px 18px 14px;text-align:center}
 .rest .t{font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:.12em;color:var(--ouro3);text-transform:uppercase;font-weight:700}
 .rest .v{font-family:Cinzel,serif;font-size:34px;color:var(--verde);margin:4px 0 2px}
@@ -86,7 +88,8 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
       <div class="n"><strong>Mera estimativa, apenas uma previsão.</strong> Cada caso exige análise técnica do contrato, dos reajustes aplicados e dos comprovantes de pagamento, e o valor real pode ser maior, menor ou inexistente. Não inclui correção monetária nem juros. Como só temos o valor inicial e o atual, as mensalidades intermediárias foram estimadas.</div>
     </div>
     <details><summary>Ver a evolução ano a ano</summary>
-      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor máximo</th></tr></thead><tbody id="tb"></tbody></table>
+      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor pelo teto</th><th id="thp">Você pagou*</th></tr></thead><tbody id="tb"></tbody></table>
+      <p class="tnote" id="tnote">* Estimado: crescimento anual constante entre o valor inicial e o valor de hoje.</p>
     </details>
   </div>
 
@@ -117,16 +120,23 @@ for (let a = ULTIMO - 1; a >= 2013; a--) { const o = document.createElement('opt
 const op0 = document.createElement('option'); op0.value=''; op0.textContent='Selecione o ano'; op0.disabled=true; op0.selected=true; sel.insertBefore(op0, sel.firstChild);
 const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const pct = v => (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
+function mascara(el){ el.addEventListener('input', () => { const d = el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9); el.value = d ? (parseInt(d,10)/100).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) : ''; }); }
+mascara(document.getElementById('ini')); mascara(document.getElementById('hoje'));
 function num(s){ s = (s||'').trim().replace(/[^\d,.-]/g,''); if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); return parseFloat(s); }
 document.getElementById('calc').addEventListener('click', () => {
   const ano = +sel.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
   if (!ano) { alertBox('Selecione o ano em que o plano foi contratado.'); return; }
   if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
+  if (hoje > 0 && hoje / ini > 15) { alertBox(`Confira os valores digitados: o valor de hoje (${brl(hoje)}) está mais de 15 vezes acima do valor inicial (${brl(ini)}).`); return; }
+  const nAnos = ULTIMO - ano, gAno = (hoje > 0 && nAnos > 0) ? Math.pow(hoje / ini, 1 / nAnos) : 0;
   let v = ini, rows = '';
   for (let c = ano + 1; c <= ULTIMO; c++) {
     v = v * (1 + TETOS[c] / 100);
-    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td></tr>`;
+    const pagoC = gAno ? `<td>${brl(ini * Math.pow(gAno, c - ano))}</td>` : '<td>–</td>';
+    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td>${pagoC}</tr>`;
   }
+  document.getElementById('thp').style.display = gAno ? '' : 'none'; document.getElementById('tnote').style.display = gAno ? '' : 'none';
+  if (!gAno) rows = rows.replace(/<td>–<\/td>/g, '');
   const acum = (v / ini - 1) * 100;
   document.getElementById('vmax').textContent = brl(v);
   document.getElementById('vsub').textContent = `Valor aproximado, pelos tetos da ANS para planos individuais e familiares. Partindo de ${brl(ini)} em ${ano}: ${pct(acum)} no acumulado de ${ULTIMO - ano} ciclo(s).`;
