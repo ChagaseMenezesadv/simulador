@@ -52,7 +52,7 @@ table{font-size:15.5px}
 .extra .et small{font-weight:500;color:#7A847E}
 .extra .es{font-size:16px;color:#44524B;margin:4px 0 2px}
 #campos label:first-child{margin-top:12px}
-.rest .br{font-family:Montserrat,sans-serif;font-size:12px;color:#333;margin-top:8px;line-height:1.6}
+.rest .br{margin-top:6px}.rest .br table{font-size:15px;margin-top:4px}.rest .br td,.rest .br th{padding:4px 2px}
 .dica{display:none;margin-top:14px;background:#fff;border:1.5px dashed var(--ouro3);border-radius:12px;padding:14px 16px;font-size:17px}
 .note{font-size:16.5px;color:#111;margin-top:18px}
 .note li{margin:4px 0 4px 18px}
@@ -74,13 +74,15 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
   <div class="card">
     <label for="ano">Em que ano o plano foi contratado?</label>
     <select id="ano" required></select>
+    <label for="mes">Em que mês? <small>(é o mês do reajuste anual)</small></label>
+    <select id="mes" required></select>
     <label for="ini">Valor da mensalidade no início <small>(R$)</small></label>
-    <div class="money"><span>R$</span><input id="ini" inputmode="decimal" placeholder="0,00"></div>
-    <label for="hoje">Quanto você paga hoje? <small>(opcional, R$)</small></label>
-    <div class="money"><span>R$</span><input id="hoje" inputmode="decimal" placeholder="0,00"></div>
+    <div class="money"><span>R$</span><input id="ini" inputmode="numeric" placeholder="0,00"></div>
+    <label for="hoje">Quanto você paga hoje? <small>(mensalidade atual, R$)</small></label>
+    <div class="money"><span>R$</span><input id="hoje" inputmode="numeric" placeholder="0,00"></div>
     <div class="extra" id="extra">
-      <div class="et">Valores pagos acima do teto <small>(opcional)</small></div>
-      <p class="es">Para estimar o que foi pago acima do teto nos últimos 3 anos, informe também a mensalidade de cada ano, como consta nos boletos.</p>
+      <div class="et">Valores pagos acima do teto nos últimos 3 anos <small>(opcional)</small></div>
+      <p class="es">A restituição alcança só os últimos 3 anos (janeiro de 2024 a dezembro de 2026). Para estimá-la, informe quanto você pagou em cada período abaixo, como consta nos boletos. Os anos anteriores não mudam essa conta, porque o valor pelo teto é calculado a partir da mensalidade inicial.</p>
       <div id="campos"></div>
     </div>
     <button id="calc">SIMULAR</button>
@@ -102,7 +104,8 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
     </div>
     <div class="dica" id="dica"></div>
     <details><summary>Ver a evolução ano a ano</summary>
-      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor pelo teto</th></tr></thead><tbody id="tb"></tbody></table>
+      <table><thead><tr><th>Reajuste</th><th>Teto ANS</th><th>Valor pelo teto</th></tr></thead><tbody id="tb"></tbody></table>
+      <p class="tnote">Cada reajuste usa o teto da ANS do período de maio a abril em que cai o mês de aniversário do contrato.</p>
     </details>
   </div>
 
@@ -111,7 +114,7 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
     <p class="aviso">Este resultado é apenas uma <strong>estimativa</strong>. Uma análise completa e segura do seu caso exige o exame do contrato, de cada reajuste, da memória de cálculo e de outras peculiaridades do caso, e deve ser realizada por <strong>escritório especializado</strong>.</p>
     <ul>
       <li>A simulação considera só os tetos anuais da ANS. <strong>Não inclui</strong> a mudança de faixa etária, que é um reajuste à parte e também tem regras.</li>
-      <li>O teto vale por ciclo (maio a abril) e é aplicado no mês de aniversário do contrato, por isso o valor real pode variar um pouco.</li>
+      <li>O teto de cada ano vale de maio a abril e é aplicado no mês de aniversário do contrato. O simulador já considera isso.</li>
       <li>Em 2020 os reajustes ficaram suspensos de setembro a dezembro e foram recompostos em 2021.</li>
       <li>Se o seu contrato aparece como empresarial ou coletivo por adesão, mas atende só a sua família, ele pode ser um <em>falso coletivo</em>, e essa comparação ajuda a enxergar a diferença.</li>
     </ul>
@@ -125,74 +128,106 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
   <div class="disc">Ferramenta de caráter exclusivamente informativo (Provimento 205/2021 do CFOAB). Não constitui consultoria jurídica, não substitui a análise individual do contrato e não representa promessa de resultado. Nenhum dado digitado é enviado ou armazenado: o cálculo é feito apenas no seu aparelho.</div>
 </footer>
 <script>
-// Tetos ANS para planos individuais/familiares, por ciclo (maio a abril). Fonte: ANS.
-const TETOS = {2014:9.65,2015:13.55,2016:13.57,2017:13.55,2018:10.00,2019:7.35,2020:8.14,2021:-8.19,2022:15.50,2023:9.63,2024:6.91,2025:6.06,2026:5.11};
-const ULTIMO = 2026;
-const sel = document.getElementById('ano');
-for (let a = ULTIMO - 1; a >= 2013; a--) { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); }
-const op0 = document.createElement('option'); op0.value=''; op0.textContent='Selecione o ano'; op0.disabled=true; op0.selected=true; sel.insertBefore(op0, sel.firstChild);
+// Tetos ANS para planos individuais/familiares, por período de aplicação (maio do ano até abril do ano seguinte).
+// Fonte: planilha oficial da ANS tabela_reajustes_individuais_2026.xlsx.
+const TETOS = {2013:9.04,2014:9.65,2015:13.55,2016:13.57,2017:13.55,2018:10.00,2019:7.35,2020:8.14,2021:-8.19,2022:15.50,2023:9.63,2024:6.91,2025:6.06,2026:5.11};
+const REF_ANO = 2026, REF_MES = 12;               // dados até dezembro de 2026
+const MESES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const MESES_L = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const idx = (a, m) => a * 12 + (m - 1);           // mês em número corrido
+const rot = t => `${MESES[t % 12]}/${Math.floor(t / 12)}`;
+const faixa = (a, b) => a === b ? rot(a) : `${rot(a)} a ${rot(b)}`;
+const lista = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' e ' + xs[xs.length - 1] : xs[0];
+const REF = idx(REF_ANO, REF_MES), JAN0 = REF - 35;  // janela de 36 meses: jan/2024 a dez/2026
+const periodoTeto = (a, m) => m >= 5 ? a : a - 1;   // reajuste em jan–abr usa o teto do ano anterior
+
+const sel = document.getElementById('ano'), selM = document.getElementById('mes');
+const opt = (el, v, t, extra) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (extra) { o.disabled = true; o.selected = true; } el.appendChild(o); };
+opt(sel, '', 'Selecione o ano', true); for (let a = REF_ANO - 1; a >= 2013; a--) opt(sel, a, a);
+opt(selM, '', 'Selecione o mês', true); MESES_L.forEach((n, k) => opt(selM, k + 1, n));
 const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const pct = v => (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
 function mascara(el){ el.addEventListener('input', () => { const d = el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9); el.value = d ? (parseInt(d,10)/100).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) : ''; }); }
 mascara(document.getElementById('ini')); mascara(document.getElementById('hoje'));
-// Ciclos dos últimos 3 anos que precisam de um valor informado (o atual é o "hoje"; o do ano de contratação é o inicial).
-const ciclosExtra = ano => { const r = []; for (let c = ULTIMO - 2; c < ULTIMO; c++) if (c > ano) r.push(c); return r; };
-sel.addEventListener('change', () => {
-  const cs = ciclosExtra(+sel.value), box = document.getElementById('campos'), antes = {};
-  box.querySelectorAll('input').forEach(i => antes[i.id] = i.value);
-  box.innerHTML = cs.map(c => `<label for="p${c}">Mensalidade em ${c} <small>(após o reajuste anual, R$)</small></label><div class="money"><span>R$</span><input id="p${c}" inputmode="decimal" placeholder="0,00"></div>`).join('');
-  box.querySelectorAll('input').forEach(i => { if (antes[i.id]) i.value = antes[i.id]; mascara(i); });
-  document.getElementById('extra').style.display = cs.length ? 'block' : 'none';
-});
 function num(s){ s = (s||'').trim().replace(/[^\d,.-]/g,''); if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); return parseFloat(s); }
-document.getElementById('calc').addEventListener('click', () => {
-  const ano = +sel.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
-  if (!ano) { alertBox('Selecione o ano em que o plano foi contratado.'); return; }
-  if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
-  const extras = ciclosExtra(ano).map(c => ({c, v: num((document.getElementById('p' + c) || {}).value)}));
-  const fora = extras.find(e => e.v > 0 && (e.v / ini > 15 || ini / e.v > 15));
-  if (fora) { alertBox(`Confira os valores digitados: a mensalidade de ${fora.c} (${brl(fora.v)}) está muito distante do valor inicial (${brl(ini)}).`); return; }
-  if (hoje > 0 && hoje / ini > 15) { alertBox(`Confira os valores digitados: o valor de hoje (${brl(hoje)}) está mais de 15 vezes acima do valor inicial (${brl(ini)}).`); return; }
-  let v = ini, rows = '';
-  for (let c = ano + 1; c <= ULTIMO; c++) {
-    v = v * (1 + TETOS[c] / 100);
-    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td></tr>`;
+
+// Monta o histórico do contrato: reajustes, valor pelo teto e períodos de cada mensalidade.
+function plano(A, M){
+  const inicio = idx(A, M), reaj = [];
+  for (let j = 1; idx(A + j, M) <= REF; j++) reaj.push({ j, t: idx(A + j, M), per: periodoTeto(A + j, M) });
+  const N = reaj.length, niveis = [];
+  for (let j = 0; j <= N; j++) {
+    const de = idx(A + j, M), ate = j < N ? idx(A + j + 1, M) - 1 : REF;
+    niveis.push({ j, de, ate, deJ: Math.max(de, JAN0), meses: Math.max(0, ate - Math.max(de, JAN0) + 1) });
   }
-  const acum = (v / ini - 1) * 100;
+  // períodos que caem nos últimos 3 anos e que a pessoa precisa informar (o inicial e o atual já foram informados)
+  const pedir = niveis.filter(n => n.j > 0 && n.j < N && n.meses > 0);
+  return { inicio, reaj, N, niveis, pedir };
+}
+function atualizaCampos(){
+  const A = +sel.value, M = +selM.value, box = document.getElementById('campos'), antes = {};
+  box.querySelectorAll('input').forEach(i => antes[i.id] = i.value);
+  if (!A || !M) { box.innerHTML = ''; document.getElementById('extra').style.display = 'none'; return; }
+  const P = plano(A, M);
+  box.innerHTML = P.pedir.map(n => `<label for="p${n.j}">Mensalidade paga de ${rot(n.de)} a ${rot(n.ate)} <small>(R$)</small></label><div class="money"><span>R$</span><input id="p${n.j}" inputmode="numeric" placeholder="0,00"></div>`).join('');
+  box.querySelectorAll('input').forEach(i => { if (antes[i.id]) i.value = antes[i.id]; mascara(i); });
+  document.getElementById('extra').style.display = P.pedir.length ? 'block' : 'none';
+}
+sel.addEventListener('change', atualizaCampos); selM.addEventListener('change', atualizaCampos);
+
+document.getElementById('calc').addEventListener('click', () => {
+  const A = +sel.value, M = +selM.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
+  if (!A) { alertBox('Selecione o ano em que o plano foi contratado.'); return; }
+  if (!M) { alertBox('Selecione o mês em que o plano foi contratado.'); return; }
+  if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
+  if (!(hoje > 0)) { alertBox('Informe quanto você paga hoje.'); return; }
+  const P = plano(A, M);
+  const longe = v => v / ini > 15 || ini / v > 15;
+  if (longe(hoje)) { alertBox(`Confira os valores digitados: o valor de hoje (${brl(hoje)}) está muito distante do valor inicial (${brl(ini)}).`); return; }
+  const pago = {}; pago[0] = ini; pago[P.N] = hoje;
+  for (const n of P.pedir) { const v = num((document.getElementById('p' + n.j) || {}).value); if (v > 0) { if (longe(v)) { alertBox(`Confira os valores digitados: a mensalidade de ${rot(n.de)} a ${rot(n.ate)} (${brl(v)}) está muito distante do valor inicial (${brl(ini)}).`); return; } pago[n.j] = v; } }
+
+  // Valor pelo teto em cada nível
+  const teto = [ini]; let rows = '';
+  P.reaj.forEach(r => { teto[r.j] = teto[r.j - 1] * (1 + TETOS[r.per] / 100); rows += `<tr><td>${rot(r.t)}</td><td class="${TETOS[r.per] < 0 ? 'neg' : ''}">${pct(TETOS[r.per])}</td><td>${brl(teto[r.j])}</td></tr>`; });
+  const v = teto[P.N], acum = (v / ini - 1) * 100;
   document.getElementById('vmax').textContent = brl(v);
-  document.getElementById('vsub').textContent = `Valor aproximado, pelos tetos da ANS para planos individuais e familiares. Partindo de ${brl(ini)} em ${ano}: ${pct(acum)} no acumulado de ${ULTIMO - ano} ciclo(s).`;
+  document.getElementById('vsub').textContent = `Valor aproximado, pelos tetos da ANS para planos individuais e familiares. Partindo de ${brl(ini)} em ${rot(P.inicio)}, com ${P.N} reajuste(s) anual(is): ${pct(acum)} no acumulado.`;
   document.getElementById('tb').innerHTML = rows;
-  const cmp = document.getElementById('cmp');
-  if (hoje > 0) {
-    const dif = (hoje / v - 1) * 100;
-    if (dif > 5) {
-      cmp.className = 'cmp alto';
-      cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, ou seja, <b>${pct(dif)}</b> acima do valor estimado pelo teto do plano familiar (diferença de ${brl(hoje - v)} por mês). Se o seu contrato também tem os sinais de falso coletivo, isso merece uma análise técnica.`;
-    } else {
-      cmp.className = 'cmp ok';
-      cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, próximo ou abaixo do valor estimado pelo teto do plano familiar. Lembre que a mudança de faixa etária não entra nesta conta.`;
-    }
-    cmp.style.display = 'block';
-    // Últimos 36 meses: ciclos ULTIMO-2..ULTIMO, 12 meses cada, só com valores informados pela pessoa.
-    const pagoEm = {}; pagoEm[ano] = ini; pagoEm[ULTIMO] = hoje; extras.forEach(e => { if (e.v > 0) pagoEm[e.c] = e.v; });
-    const faltam = extras.filter(e => !(e.v > 0)).map(e => e.c);
-    let soma = 0, meses = 0, teto = ini, linhas = [];
-    for (let c = ano; c <= ULTIMO; c++) {
-      if (c > ano) teto = teto * (1 + TETOS[c] / 100);
-      if (c >= ULTIMO - 2 && pagoEm[c] > 0) { const d = Math.max(0, pagoEm[c] - teto); soma += 12 * d; meses += 12; linhas.push(d > 0 ? `${c}: ${brl(d)} por mês acima do teto` : `${c}: sem diferença`); }
-    }
-    const rest = document.getElementById('rest'), dica = document.getElementById('dica');
-    rest.style.display = 'none'; dica.style.display = 'none';
-    if (dif > 5 && !faltam.length && soma > 0) {
+
+  const cmp = document.getElementById('cmp'), dif = (hoje / v - 1) * 100;
+  if (dif > 5) {
+    cmp.className = 'cmp alto';
+    cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, ou seja, <b>${pct(dif)}</b> acima do valor estimado pelo teto do plano familiar (diferença de ${brl(hoje - v)} por mês). Se o seu contrato também tem os sinais de falso coletivo, isso merece uma análise técnica.`;
+  } else {
+    cmp.className = 'cmp ok';
+    cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, próximo ou abaixo do valor estimado pelo teto do plano familiar. Lembre que a mudança de faixa etária não entra nesta conta.`;
+  }
+  cmp.style.display = 'block';
+
+  // Últimos 36 meses (jan/2024 a dez/2026), mês a mês, só com valores informados pela pessoa.
+  const faltam = P.pedir.filter(n => !(pago[n.j] > 0));
+  const rest = document.getElementById('rest'), dica = document.getElementById('dica');
+  rest.style.display = 'none'; dica.style.display = 'none';
+  if (faltam.length) {
+    dica.innerHTML = `Quer estimar quanto foi pago acima do teto nos últimos 3 anos? Informe acima a mensalidade paga ${lista(faltam.map(n => `de <b>${rot(n.de)} a ${rot(n.ate)}</b>`))}. Depois, toque em Simular de novo.`;
+    dica.style.display = 'block';
+  } else {
+    let soma = 0, meses = 0; const linhas = [];
+    P.niveis.filter(n => n.meses > 0).forEach(n => {
+      const d = Math.max(0, pago[n.j] - teto[n.j]); soma += d * n.meses; meses += n.meses;
+      linhas.push(`<tr><td>${faixa(n.deJ, n.ate)}</td><td>${n.meses}</td><td>${d > 0 ? brl(d) : 'sem diferença'}</td></tr>`);
+    });
+    if (soma > 0) {
       document.getElementById('rval').textContent = brl(soma);
-      document.getElementById('rsub').textContent = `Soma da diferença mês a mês nos últimos ${meses} meses.`;
-      document.getElementById('rbr').innerHTML = linhas.join('<br>');
+      document.getElementById('rsub').textContent = `Soma da diferença mês a mês de ${rot(Math.max(P.inicio, JAN0))} a ${rot(REF)} (${meses} meses).`;
+      document.getElementById('rbr').innerHTML = `<table><thead><tr><th>Período</th><th>Meses</th><th>Acima do teto, por mês</th></tr></thead><tbody>${linhas.join('')}</tbody></table>`;
       rest.style.display = 'block';
-    } else if (dif > 5 && faltam.length) {
-      dica.innerHTML = `Quer estimar quanto foi pago acima do teto nos últimos 3 anos? Informe acima a mensalidade de <b>${faltam.join(' e ')}</b> e toque em Simular de novo.`;
+    } else {
+      dica.innerHTML = 'Pelos valores informados, nos últimos 3 anos a mensalidade ficou dentro do valor estimado pelo teto.';
       dica.style.display = 'block';
     }
-  } else { cmp.style.display = 'none'; document.getElementById('rest').style.display = 'none'; document.getElementById('dica').style.display = 'none'; }
+  }
   document.querySelector('.big').style.display='block'; document.querySelector('#res details').style.display='block';
   document.getElementById('res').style.display = 'block';
   document.getElementById('res').scrollIntoView({behavior:'smooth', block:'start'});
