@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de reajuste pelo teto da ANS · Chagas &amp; Menezes</title>
+<meta name="description" content="Simule quanto o seu plano de saúde poderia custar hoje se tivesse seguido os tetos de reajuste da ANS para planos individuais e familiares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#273B2F;--verde2:#1F3026;--ouro:#C9A55A;--ouro2:#E9CF8C;--ouro3:#9C7A35;--creme:#FBF7EE;--tinta:#22302A;--verm:#A3262E;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--creme);color:var(--tinta);font-family:'EB Garamond',Georgia,serif;font-size:19px;line-height:1.45}
+header{background:var(--verde);text-align:center;padding:26px 20px 22px;border-bottom:3px solid var(--ouro)}
+header img{width:210px;max-width:70%;display:block;margin:0 auto}
+main{max-width:620px;margin:0 auto;padding:26px 18px 10px}
+.kicker{font-family:Montserrat,sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;color:var(--ouro3);text-transform:uppercase}
+h1{font-family:Cinzel,serif;font-size:27px;line-height:1.2;color:var(--verde);margin:6px 0 10px}
+.lead{color:#44524B;margin-bottom:20px}
+.card{background:#fff;border:1px solid #E6DBC1;border-radius:14px;padding:20px 18px;box-shadow:0 2px 10px rgba(39,59,47,.06)}
+label{display:block;font-family:Montserrat,sans-serif;font-weight:600;font-size:13px;color:var(--verde);margin:14px 0 6px}
+label:first-child{margin-top:0}
+label small{font-weight:500;color:#7A847E}
+select,input{width:100%;font-size:19px;font-family:'EB Garamond',serif;padding:11px 12px;border:1.5px solid #D7CBAE;border-radius:9px;background:#FFFDF8;color:var(--tinta)}
+select:focus,input:focus{outline:none;border-color:var(--ouro)}
+.money{position:relative}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#7A847E}.money input{padding-left:40px}
+button{margin-top:18px;width:100%;background:var(--verde);color:var(--ouro2);border:0;border-radius:10px;padding:14px;font-family:Montserrat,sans-serif;font-weight:700;font-size:15px;letter-spacing:.06em;cursor:pointer}
+#res{display:none;margin-top:20px}
+.big{background:var(--verde);color:var(--creme);border-radius:14px;padding:20px 18px;text-align:center}
+.big .t{font-family:Montserrat,sans-serif;font-size:12px;letter-spacing:.16em;color:var(--ouro2);text-transform:uppercase}
+.big .v{font-family:Cinzel,serif;font-size:38px;color:var(--ouro2);margin:4px 0}
+.big .s{font-size:16px;color:#DCD3BD}
+.cmp{margin-top:14px;border-radius:12px;padding:16px 18px;border:1.5px solid}
+.cmp.alto{border-color:var(--verm);background:#FBEFEF}.cmp.ok{border-color:#7FA48A;background:#EEF5EF}
+.cmp b{font-size:21px}.cmp.alto b{color:var(--verm)}.cmp.ok b{color:#2F6B45}
+details{margin-top:14px;background:#fff;border:1px solid #E6DBC1;border-radius:12px;padding:12px 16px}
+summary{cursor:pointer;font-family:Montserrat,sans-serif;font-weight:600;font-size:13px;color:var(--verde)}
+table{width:100%;border-collapse:collapse;margin-top:10px;font-size:17px}
+th{font-family:Montserrat,sans-serif;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ouro3);text-align:right;padding:4px 2px;border-bottom:1px solid #E6DBC1}
+th:first-child,td:first-child{text-align:left}td{text-align:right;padding:5px 2px;border-bottom:1px dashed #EFE6D2}
+.neg{color:#2F6B45}
+.note{font-size:16.5px;color:#111;margin-top:18px}
+.note li{margin:4px 0 4px 18px}
+.aviso{background:#F3EBD8;border-left:4px solid var(--ouro3);border-radius:8px;padding:12px 14px;margin:10px 0 12px;color:#111}
+.src{font-size:15.5px;margin-top:10px;color:#1E1E1E}.src a{color:var(--ouro3)}
+footer{background:var(--verde2);color:#DCD3BD;text-align:center;padding:22px 18px 26px;margin-top:28px;font-size:15.5px}
+footer .n{font-family:Cinzel,serif;color:var(--ouro2);font-size:17px;letter-spacing:.04em}
+footer a{color:var(--ouro2)}
+footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;margin-top:12px;line-height:1.5}
+</style>
+</head>
+<body>
+<header><img src="logo.jpg" alt="Chagas &amp; Menezes Advocacia e Consultoria"></header>
+<main>
+  <div class="kicker">Simulador informativo</div>
+  <h1>Quanto o seu plano deveria custar, no máximo?</h1>
+  <p class="lead">Veja quanto a sua mensalidade poderia valer hoje se tivesse recebido, a cada ano, apenas o teto de reajuste que a ANS fixa para os planos individuais e familiares.</p>
+
+  <div class="card">
+    <label for="ano">Em que ano o plano foi contratado?</label>
+    <select id="ano"></select>
+    <label for="ini">Valor da mensalidade no início <small>(R$)</small></label>
+    <div class="money"><span>R$</span><input id="ini" inputmode="decimal" placeholder="1.000,00"></div>
+    <label for="hoje">Quanto você paga hoje? <small>(opcional, R$)</small></label>
+    <div class="money"><span>R$</span><input id="hoje" inputmode="decimal" placeholder="3.200,00"></div>
+    <button id="calc">SIMULAR</button>
+  </div>
+
+  <div id="res">
+    <div class="big">
+      <div class="t">Valor estimado que o seu plano deveria estar cobrando hoje</div>
+      <div class="v" id="vmax">R$ 0,00</div>
+      <div class="s" id="vsub"></div>
+    </div>
+    <div class="cmp" id="cmp"></div>
+    <details><summary>Ver a evolução ano a ano</summary>
+      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor máximo</th></tr></thead><tbody id="tb"></tbody></table>
+    </details>
+  </div>
+
+  <div class="note">
+    <strong>Leia antes de concluir:</strong>
+    <p class="aviso">Este resultado é apenas uma <strong>estimativa</strong>. Uma análise completa e segura do seu caso exige o exame do contrato, de cada reajuste, da memória de cálculo e de outras peculiaridades do caso, e deve ser realizada por <strong>escritório especializado</strong>.</p>
+    <ul>
+      <li>A simulação considera só os tetos anuais da ANS. <strong>Não inclui</strong> a mudança de faixa etária, que é um reajuste à parte e também tem regras.</li>
+      <li>O teto vale por ciclo (maio a abril) e é aplicado no mês de aniversário do contrato, por isso o valor real pode variar um pouco.</li>
+      <li>Em 2020 os reajustes ficaram suspensos de setembro a dezembro e foram recompostos em 2021.</li>
+      <li>Se o seu contrato aparece como empresarial ou coletivo por adesão, mas atende só a sua família, ele pode ser um <em>falso coletivo</em>, e essa comparação ajuda a enxergar a diferença.</li>
+    </ul>
+    <p class="src">Fonte dos tetos: <a href="https://www.gov.br/ans/pt-br/assuntos/consumidor/reajuste-variacao-de-mensalidade" rel="noopener">ANS – reajustes de mensalidade</a>. Dados atualizados em dezembro de 2026.</p>
+  </div>
+</main>
+<footer>
+  <div class="n">Chagas &amp; Menezes Advocacia e Consultoria</div>
+  <div>Salvador/BA · OAB/BA nº 09893 · CNPJ 61.289.298/0001-96</div>
+  <div>WhatsApp: <a href="https://wa.me/5571992565600">(71) 9 9256-5600</a></div>
+  <div class="disc">Ferramenta de caráter exclusivamente informativo (Provimento 205/2021 do CFOAB). Não constitui consultoria jurídica, não substitui a análise individual do contrato e não representa promessa de resultado. Nenhum dado digitado é enviado ou armazenado: o cálculo é feito apenas no seu aparelho.</div>
+</footer>
+<script>
+// Tetos ANS para planos individuais/familiares, por ciclo (maio a abril). Fonte: ANS.
+const TETOS = {2014:9.65,2015:13.55,2016:13.57,2017:13.55,2018:10.00,2019:7.35,2020:8.14,2021:-8.19,2022:15.50,2023:9.63,2024:6.91,2025:6.06,2026:5.11};
+const ULTIMO = 2026;
+const sel = document.getElementById('ano');
+for (let a = ULTIMO - 1; a >= 2013; a--) { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); }
+sel.value = 2016;
+const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+const pct = v => (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
+function num(s){ s = (s||'').trim().replace(/[^\d,.-]/g,''); if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); return parseFloat(s); }
+document.getElementById('calc').addEventListener('click', () => {
+  const ano = +sel.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
+  if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
+  let v = ini, rows = '';
+  for (let c = ano + 1; c <= ULTIMO; c++) {
+    v = v * (1 + TETOS[c] / 100);
+    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td></tr>`;
+  }
+  const acum = (v / ini - 1) * 100;
+  document.getElementById('vmax').textContent = brl(v);
+  document.getElementById('vsub').textContent = `Valor aproximado, pelos tetos da ANS para planos individuais e familiares. Partindo de ${brl(ini)} em ${ano}: ${pct(acum)} no acumulado de ${ULTIMO - ano} ciclo(s).`;
+  document.getElementById('tb').innerHTML = rows;
+  const cmp = document.getElementById('cmp');
+  if (hoje > 0) {
+    const dif = (hoje / v - 1) * 100;
+    if (dif > 5) {
+      cmp.className = 'cmp alto';
+      cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, ou seja, <b>${pct(dif)}</b> acima do valor estimado pelo teto do plano familiar (diferença de ${brl(hoje - v)} por mês). Se o seu contrato também tem os sinais de falso coletivo, isso merece uma análise técnica.`;
+    } else {
+      cmp.className = 'cmp ok';
+      cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, próximo ou abaixo do valor estimado pelo teto do plano familiar. Lembre que a mudança de faixa etária não entra nesta conta.`;
+    }
+    cmp.style.display = 'block';
+  } else { cmp.style.display = 'none'; }
+  document.getElementById('res').style.display = 'block';
+  document.getElementById('res').scrollIntoView({behavior:'smooth', block:'start'});
+});
+function alertBox(m){ const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.getElementById('res').style.display = 'block'; }
+</script>
+</body>
+</html>
