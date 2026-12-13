@@ -47,6 +47,13 @@ table{font-size:15.5px}
 .rest .v{font-family:Cinzel,serif;font-size:34px;color:var(--verde);margin:4px 0 2px}
 .rest .s{font-size:16px;color:#333}
 .rest .n{font-family:Montserrat,sans-serif;font-size:12px;color:#4A4436;line-height:1.5;margin-top:10px;text-align:left}
+.extra{display:none;margin-top:18px;padding-top:14px;border-top:1px dashed #D7CBAE}
+.extra .et{font-family:Montserrat,sans-serif;font-weight:700;font-size:13px;color:var(--verde)}
+.extra .et small{font-weight:500;color:#7A847E}
+.extra .es{font-size:16px;color:#44524B;margin:4px 0 2px}
+#campos label:first-child{margin-top:12px}
+.rest .br{font-family:Montserrat,sans-serif;font-size:12px;color:#333;margin-top:8px;line-height:1.6}
+.dica{display:none;margin-top:14px;background:#fff;border:1.5px dashed var(--ouro3);border-radius:12px;padding:14px 16px;font-size:17px}
 .note{font-size:16.5px;color:#111;margin-top:18px}
 .note li{margin:4px 0 4px 18px}
 .aviso{background:#F3EBD8;border-left:4px solid var(--ouro3);border-radius:8px;padding:12px 14px;margin:10px 0 12px;color:#111}
@@ -71,6 +78,11 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
     <div class="money"><span>R$</span><input id="ini" inputmode="decimal" placeholder="0,00"></div>
     <label for="hoje">Quanto você paga hoje? <small>(opcional, R$)</small></label>
     <div class="money"><span>R$</span><input id="hoje" inputmode="decimal" placeholder="0,00"></div>
+    <div class="extra" id="extra">
+      <div class="et">Valores pagos acima do teto <small>(opcional)</small></div>
+      <p class="es">Para estimar o que foi pago acima do teto nos últimos 3 anos, informe também a mensalidade de cada ano, como consta nos boletos.</p>
+      <div id="campos"></div>
+    </div>
     <button id="calc">SIMULAR</button>
   </div>
 
@@ -85,11 +97,12 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
       <div class="t">Estimativa de valores pagos acima do teto<br>(últimos 3 anos)</div>
       <div class="v" id="rval">R$ 0,00</div>
       <div class="s" id="rsub"></div>
-      <div class="n"><strong>Mera estimativa, apenas uma previsão.</strong> Cada caso exige análise técnica do contrato, dos reajustes aplicados e dos comprovantes de pagamento, e o valor real pode ser maior, menor ou inexistente. Não inclui correção monetária nem juros. Como só temos o valor inicial e o atual, as mensalidades intermediárias foram estimadas.</div>
+      <div class="br" id="rbr"></div>
+      <div class="n"><strong>Mera estimativa, apenas uma previsão.</strong> Calculada com os valores que você informou. Cada caso exige análise técnica do contrato, dos reajustes aplicados e dos comprovantes de pagamento, e o valor real pode ser maior, menor ou inexistente. Não inclui correção monetária nem juros. Se houve mudança de faixa etária no período, parte da diferença pode ser um reajuste permitido.</div>
     </div>
+    <div class="dica" id="dica"></div>
     <details><summary>Ver a evolução ano a ano</summary>
-      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor pelo teto</th><th id="thp">Você pagou*</th></tr></thead><tbody id="tb"></tbody></table>
-      <p class="tnote" id="tnote">* Estimado: crescimento anual constante entre o valor inicial e o valor de hoje.</p>
+      <table><thead><tr><th>Ciclo</th><th>Teto ANS</th><th>Valor pelo teto</th></tr></thead><tbody id="tb"></tbody></table>
     </details>
   </div>
 
@@ -122,21 +135,29 @@ const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const pct = v => (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
 function mascara(el){ el.addEventListener('input', () => { const d = el.value.replace(/\D/g,'').replace(/^0+/,'').slice(0,9); el.value = d ? (parseInt(d,10)/100).toLocaleString('pt-BR',{minimumFractionDigits:2, maximumFractionDigits:2}) : ''; }); }
 mascara(document.getElementById('ini')); mascara(document.getElementById('hoje'));
+// Ciclos dos últimos 3 anos que precisam de um valor informado (o atual é o "hoje"; o do ano de contratação é o inicial).
+const ciclosExtra = ano => { const r = []; for (let c = ULTIMO - 2; c < ULTIMO; c++) if (c > ano) r.push(c); return r; };
+sel.addEventListener('change', () => {
+  const cs = ciclosExtra(+sel.value), box = document.getElementById('campos'), antes = {};
+  box.querySelectorAll('input').forEach(i => antes[i.id] = i.value);
+  box.innerHTML = cs.map(c => `<label for="p${c}">Mensalidade em ${c} <small>(após o reajuste anual, R$)</small></label><div class="money"><span>R$</span><input id="p${c}" inputmode="decimal" placeholder="0,00"></div>`).join('');
+  box.querySelectorAll('input').forEach(i => { if (antes[i.id]) i.value = antes[i.id]; mascara(i); });
+  document.getElementById('extra').style.display = cs.length ? 'block' : 'none';
+});
 function num(s){ s = (s||'').trim().replace(/[^\d,.-]/g,''); if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); return parseFloat(s); }
 document.getElementById('calc').addEventListener('click', () => {
   const ano = +sel.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
   if (!ano) { alertBox('Selecione o ano em que o plano foi contratado.'); return; }
   if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
+  const extras = ciclosExtra(ano).map(c => ({c, v: num((document.getElementById('p' + c) || {}).value)}));
+  const fora = extras.find(e => e.v > 0 && (e.v / ini > 15 || ini / e.v > 15));
+  if (fora) { alertBox(`Confira os valores digitados: a mensalidade de ${fora.c} (${brl(fora.v)}) está muito distante do valor inicial (${brl(ini)}).`); return; }
   if (hoje > 0 && hoje / ini > 15) { alertBox(`Confira os valores digitados: o valor de hoje (${brl(hoje)}) está mais de 15 vezes acima do valor inicial (${brl(ini)}).`); return; }
-  const nAnos = ULTIMO - ano, gAno = (hoje > 0 && nAnos > 0) ? Math.pow(hoje / ini, 1 / nAnos) : 0;
   let v = ini, rows = '';
   for (let c = ano + 1; c <= ULTIMO; c++) {
     v = v * (1 + TETOS[c] / 100);
-    const pagoC = gAno ? `<td>${brl(ini * Math.pow(gAno, c - ano))}</td>` : '<td>–</td>';
-    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td>${pagoC}</tr>`;
+    rows += `<tr><td>${c}</td><td class="${TETOS[c] < 0 ? 'neg' : ''}">${pct(TETOS[c])}</td><td>${brl(v)}</td></tr>`;
   }
-  document.getElementById('thp').style.display = gAno ? '' : 'none'; document.getElementById('tnote').style.display = gAno ? '' : 'none';
-  if (!gAno) rows = rows.replace(/<td>–<\/td>/g, '');
   const acum = (v / ini - 1) * 100;
   document.getElementById('vmax').textContent = brl(v);
   document.getElementById('vsub').textContent = `Valor aproximado, pelos tetos da ANS para planos individuais e familiares. Partindo de ${brl(ini)} em ${ano}: ${pct(acum)} no acumulado de ${ULTIMO - ano} ciclo(s).`;
@@ -152,26 +173,31 @@ document.getElementById('calc').addEventListener('click', () => {
       cmp.innerHTML = `Você paga <b>${brl(hoje)}</b>, próximo ou abaixo do valor estimado pelo teto do plano familiar. Lembre que a mudança de faixa etária não entra nesta conta.`;
     }
     cmp.style.display = 'block';
-    // Estimativa dos últimos 36 meses: ciclos ULTIMO-2..ULTIMO, 12 meses cada.
-    // Caminho do que a pessoa pagou: crescimento anual constante entre o valor inicial e o atual.
-    const n = ULTIMO - ano, g = n > 0 ? Math.pow(hoje / ini, 1 / n) : 1;
-    let soma = 0, meses = 0, teto = ini;
+    // Últimos 36 meses: ciclos ULTIMO-2..ULTIMO, 12 meses cada, só com valores informados pela pessoa.
+    const pagoEm = {}; pagoEm[ano] = ini; pagoEm[ULTIMO] = hoje; extras.forEach(e => { if (e.v > 0) pagoEm[e.c] = e.v; });
+    const faltam = extras.filter(e => !(e.v > 0)).map(e => e.c);
+    let soma = 0, meses = 0, teto = ini, linhas = [];
     for (let c = ano; c <= ULTIMO; c++) {
       if (c > ano) teto = teto * (1 + TETOS[c] / 100);
-      if (c >= ULTIMO - 2) { const pago = ini * Math.pow(g, c - ano); soma += 12 * Math.max(0, pago - teto); meses += 12; }
+      if (c >= ULTIMO - 2 && pagoEm[c] > 0) { const d = Math.max(0, pagoEm[c] - teto); soma += 12 * d; meses += 12; linhas.push(d > 0 ? `${c}: ${brl(d)} por mês acima do teto` : `${c}: sem diferença`); }
     }
-    const rest = document.getElementById('rest');
-    if (dif > 5 && soma > 0) {
+    const rest = document.getElementById('rest'), dica = document.getElementById('dica');
+    rest.style.display = 'none'; dica.style.display = 'none';
+    if (dif > 5 && !faltam.length && soma > 0) {
       document.getElementById('rval').textContent = brl(soma);
-      document.getElementById('rsub').textContent = `Soma aproximada da diferença mês a mês nos últimos ${meses} meses.`;
+      document.getElementById('rsub').textContent = `Soma da diferença mês a mês nos últimos ${meses} meses.`;
+      document.getElementById('rbr').innerHTML = linhas.join('<br>');
       rest.style.display = 'block';
-    } else { rest.style.display = 'none'; }
-  } else { cmp.style.display = 'none'; document.getElementById('rest').style.display = 'none'; }
+    } else if (dif > 5 && faltam.length) {
+      dica.innerHTML = `Quer estimar quanto foi pago acima do teto nos últimos 3 anos? Informe acima a mensalidade de <b>${faltam.join(' e ')}</b> e toque em Simular de novo.`;
+      dica.style.display = 'block';
+    }
+  } else { cmp.style.display = 'none'; document.getElementById('rest').style.display = 'none'; document.getElementById('dica').style.display = 'none'; }
   document.querySelector('.big').style.display='block'; document.querySelector('#res details').style.display='block';
   document.getElementById('res').style.display = 'block';
   document.getElementById('res').scrollIntoView({behavior:'smooth', block:'start'});
 });
-function alertBox(m){ document.getElementById('rest').style.display='none'; const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.querySelector('.big').style.display='none'; document.querySelector('#res details').style.display='none'; document.getElementById('res').style.display = 'block'; }
+function alertBox(m){ document.getElementById('rest').style.display='none'; document.getElementById('dica').style.display='none'; const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.querySelector('.big').style.display='none'; document.querySelector('#res details').style.display='none'; document.getElementById('res').style.display = 'block'; }
 </script>
 </body>
 </html>
