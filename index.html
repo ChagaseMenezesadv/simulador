@@ -21,6 +21,7 @@ h1{font-family:Cinzel,serif;font-size:27px;line-height:1.2;color:var(--verde);ma
 label{display:block;font-family:Montserrat,sans-serif;font-weight:600;font-size:13px;color:var(--verde);margin:14px 0 6px}
 label:first-child{margin-top:0}
 label small{font-weight:500;color:#7A847E}
+select:invalid{color:#8A938D}
 select,input{width:100%;font-size:19px;font-family:'EB Garamond',serif;padding:11px 12px;border:1.5px solid #D7CBAE;border-radius:9px;background:#FFFDF8;color:var(--tinta)}
 select:focus,input:focus{outline:none;border-color:var(--ouro)}
 .money{position:relative}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:#7A847E}.money input{padding-left:40px}
@@ -58,11 +59,11 @@ footer .disc{font-family:Montserrat,sans-serif;font-size:11px;color:#9FA89F;marg
 
   <div class="card">
     <label for="ano">Em que ano o plano foi contratado?</label>
-    <select id="ano"></select>
+    <select id="ano" required></select>
     <label for="ini">Valor da mensalidade no início <small>(R$)</small></label>
-    <div class="money"><span>R$</span><input id="ini" inputmode="decimal" placeholder="1.000,00"></div>
+    <div class="money"><span>R$</span><input id="ini" inputmode="decimal" placeholder="0,00"></div>
     <label for="hoje">Quanto você paga hoje? <small>(opcional, R$)</small></label>
-    <div class="money"><span>R$</span><input id="hoje" inputmode="decimal" placeholder="3.200,00"></div>
+    <div class="money"><span>R$</span><input id="hoje" inputmode="decimal" placeholder="0,00"></div>
     <button id="calc">SIMULAR</button>
   </div>
 
@@ -102,12 +103,13 @@ const TETOS = {2014:9.65,2015:13.55,2016:13.57,2017:13.55,2018:10.00,2019:7.35,2
 const ULTIMO = 2026;
 const sel = document.getElementById('ano');
 for (let a = ULTIMO - 1; a >= 2013; a--) { const o = document.createElement('option'); o.value = a; o.textContent = a; sel.appendChild(o); }
-sel.value = 2016;
+const op0 = document.createElement('option'); op0.value=''; op0.textContent='Selecione o ano'; op0.disabled=true; op0.selected=true; sel.insertBefore(op0, sel.firstChild);
 const brl = v => v.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
 const pct = v => (v > 0 ? '+' : '') + v.toLocaleString('pt-BR', {minimumFractionDigits:2, maximumFractionDigits:2}) + '%';
 function num(s){ s = (s||'').trim().replace(/[^\d,.-]/g,''); if (s.includes(',')) s = s.replace(/\./g,'').replace(',', '.'); return parseFloat(s); }
 document.getElementById('calc').addEventListener('click', () => {
   const ano = +sel.value, ini = num(document.getElementById('ini').value), hoje = num(document.getElementById('hoje').value);
+  if (!ano) { alertBox('Selecione o ano em que o plano foi contratado.'); return; }
   if (!(ini > 0)) { alertBox('Informe o valor da mensalidade no início.'); return; }
   let v = ini, rows = '';
   for (let c = ano + 1; c <= ULTIMO; c++) {
@@ -130,10 +132,11 @@ document.getElementById('calc').addEventListener('click', () => {
     }
     cmp.style.display = 'block';
   } else { cmp.style.display = 'none'; }
+  document.querySelector('.big').style.display='block'; document.querySelector('#res details').style.display='block';
   document.getElementById('res').style.display = 'block';
   document.getElementById('res').scrollIntoView({behavior:'smooth', block:'start'});
 });
-function alertBox(m){ const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.getElementById('res').style.display = 'block'; }
+function alertBox(m){ const c = document.getElementById('cmp'); c.className = 'cmp alto'; c.textContent = m; c.style.display = 'block'; document.querySelector('.big').style.display='none'; document.querySelector('#res details').style.display='none'; document.getElementById('res').style.display = 'block'; }
 </script>
 </body>
 </html>
